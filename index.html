@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Linh Thú Ký — Hành trình Vùng Sương</title>
+  <meta name="description" content="Linh Thú Ký — game phiêu lưu thu phục linh thú kiểu máy cầm tay, lấy cảm hứng từ truyền thuyết Việt. Vẽ hoàn toàn bằng code, không cần tải ảnh hay âm thanh.">
+  <meta name="theme-color" content="#1c1428">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="stage">
+    <div class="handheld">
+      <div class="pad left">
+        <div class="dpad" aria-label="Phím mũi tên">
+          <button data-key="up" aria-label="Lên" class="u"></button>
+          <button data-key="left" aria-label="Trái" class="l"></button>
+          <button data-key="right" aria-label="Phải" class="r"></button>
+          <button data-key="down" aria-label="Xuống" class="d"></button>
+          <i class="hub"></i>
+        </div>
+      </div>
+      <div class="screen-col">
+        <div class="bezel">
+          <span class="led"></span>
+          <canvas id="screen" width="480" height="320" role="img" aria-label="Màn hình trò chơi Linh Thú Ký"></canvas>
+        </div>
+        <div class="logo-plate"><b>LINH THÚ KÝ</b><small>Hành trình Vùng Sương</small></div>
+      </div>
+      <div class="pad right">
+        <div class="ab">
+          <button data-key="b" class="b" aria-label="Nút B"><span>B</span></button>
+          <button data-key="a" class="a" aria-label="Nút A"><span>A</span></button>
+        </div>
+      </div>
+      <div class="meta">
+        <button data-key="mute" class="pill" aria-label="Âm thanh"><span>ÂM</span></button>
+        <button data-key="menu" class="pill" aria-label="Menu"><span>MENU</span></button>
+      </div>
+    </div>
+    <p class="keys"><b>↑ ↓ ← →</b> / WASD di chuyển · <b>Z</b> hoặc <b>Enter</b> chọn · <b>X</b> quay lại · <b>Esc</b> hoặc <b>M</b> menu</p>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

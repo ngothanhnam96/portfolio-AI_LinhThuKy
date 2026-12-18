@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-label="Linh Thú Ký">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241a52"/><stop offset="1" stop-color="#f0a070"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd37a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="360" fill="url(#bg)"/>
+  <ellipse cx="600" cy="160" rx="520" ry="170" fill="url(#glow)"/>
+  <path d="M0 280 L120 230 L230 270 L380 205 L520 262 L650 215 L800 268 L940 220 L1070 262 L1200 232 V360 H0Z" fill="#2a1c52" opacity=".85"/>
+  <path d="M0 318 H1200 V360 H0Z" fill="#2a1c52"/>
+  <g transform="translate(170 150)"><path d="M0 60 C-60 40 -50 -10 -20 -30 C-30 -10 -10 0 0 -20 C0 -50 30 -60 40 -90 C70 -50 60 -10 40 10 C70 20 60 60 0 60Z" fill="#ff7a1a" stroke="#3a0e04" stroke-width="4"/><path d="M0 50 C-30 40 -26 10 -6 -4 C-10 14 4 20 10 6 C22 20 28 40 0 50Z" fill="#ffd24a"/></g>
+  <g transform="translate(1030 150) scale(-1 1)"><path d="M0 60 C-60 40 -50 -10 -20 -30 C-30 -10 -10 0 0 -20 C0 -50 30 -60 40 -90 C70 -50 60 -10 40 10 C70 20 60 60 0 60Z" fill="#ff7a1a" stroke="#3a0e04" stroke-width="4"/><path d="M0 50 C-30 40 -26 10 -6 -4 C-10 14 4 20 10 6 C22 20 28 40 0 50Z" fill="#ffd24a"/></g>
+  <g font-family="'Baloo 2','Nunito','Segoe UI',ui-rounded,system-ui,sans-serif" font-weight="800" text-anchor="middle">
+    <text x="600" y="182" font-size="96" fill="#000" opacity=".35" transform="translate(0 5)">Linh Thú Ký</text>
+    <text x="600" y="182" font-size="96" fill="#fff4d8" stroke="#000" stroke-opacity=".5" stroke-width="3" paint-order="stroke">Linh Thú Ký</text>
+    <text x="600" y="238" font-size="30" fill="#ffd37a" font-weight="700" stroke="#000" stroke-opacity=".45" stroke-width="2" paint-order="stroke">Hành trình Vùng Sương</text>
+  </g>
+</svg>
