@@ -40,5 +40,5 @@ http
     }
   })
   .listen(port, "127.0.0.1", () => {
-    console.log(`Huyền Sử Lạc Việt → http://127.0.0.1:${port}`);
+    console.log(`Linh Thú Ký → http://127.0.0.1:${port}`);
   });
