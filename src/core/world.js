@@ -118,12 +118,13 @@ export const MAPS = {
     encounters: [{ sp: "rantre", min: 6, max: 9, weight: 22 }, { sp: "chuonkim", min: 6, max: 9, weight: 20 }, { sp: "doihang", min: 7, max: 10, weight: 14 }, { sp: "thachsung", min: 7, max: 10, weight: 14 }, { sp: "echmua", min: 6, max: 9, weight: 10 }, { sp: "senreu", min: 6, max: 9, weight: 10 }, { sp: "chuotvang", min: 8, max: 10, weight: 6 }, { sp: "domdom", min: 7, max: 10, weight: 8 }],
     warps: [
       { x: 0, y: 8, to: "cho", tx: 24, ty: 15 }, { x: 0, y: 9, to: "cho", tx: 24, ty: 16 },
-      { x: 24, y: 2, to: "den", tx: 6, ty: 12 }, { x: 25, y: 2, to: "den", tx: 7, ty: 12 },
+      { x: 24, y: 2, to: "den", tx: 6, ty: 12, reqTrials: 3, msg: "Cửa Đền Mây chỉ mở cho ai đã qua cả ba Thử Thách của Rừng Trúc." },
+      { x: 25, y: 2, to: "den", tx: 7, ty: 12, reqTrials: 3, msg: "Cửa Đền Mây chỉ mở cho ai đã qua cả ba Thử Thách của Rừng Trúc." },
     ],
     npcs: [
-      { id: "nong", kind: "trainer", x: 9, y: 8, dir: "left", sight: 5, look: P("#6a8a3a", "#2a1a1a", "nonla"), trainer: { name: "Bác Nông", reward: 30, intro: "Ruộng của bác chạy ra tận rừng. Qua đây thì phải đấu với bác!", win: "Hà, trẻ bây giờ khỏe thật.", party: [["trauda", 8], ["rantre", 8]] } },
-      { id: "co_may", kind: "trainer", x: 17, y: 9, dir: "left", sight: 5, look: P("#8ab0e0", "#e8e0d0", null), trainer: { name: "Cô Mây", reward: 34, intro: "Gió báo trước cậu sẽ tới. Nào, thử sức đi!", win: "Gió đổi chiều rồi…", party: [["cotrang", 9], ["chuonkim", 9], ["domdom", 9]] } },
-      { id: "co_bo", kind: "trainer", x: 12, y: 13, dir: "up", sight: 4, look: P("#d8884a", "#4a2a10", "straw"), trainer: { name: "Cậu Bơ", reward: 30, intro: "Tớ đang luyện cá chép của tớ! Cậu đấu với tớ nhé?", win: "Cá của tớ còn phải luyện thêm.", party: [["chepcon", 8], ["echmua", 9]] } },
+      { id: "nong", kind: "trainer", badge: "dat", x: 9, y: 8, dir: "left", sight: 5, look: P("#6a8a3a", "#2a1a1a", "nonla"), trainer: { name: "Bác Nông", reward: 30, intro: "Ruộng của bác chạy ra tận rừng. Đây là Thử Thách Ruộng — qua được bác mới cho đi tiếp!", win: "Hà, trẻ bây giờ khỏe thật. Huy hiệu Đất giờ là của cháu rồi.", party: [["trauda", 8], ["rantre", 8]] } },
+      { id: "co_may", kind: "trainer", badge: "gio", x: 17, y: 9, dir: "left", sight: 5, look: P("#8ab0e0", "#e8e0d0", null), trainer: { name: "Cô Mây", reward: 34, intro: "Gió báo trước cậu sẽ tới. Thử Thách Gió bắt đầu nhé!", win: "Gió đổi chiều rồi… Huy hiệu Gió thuộc về cậu.", party: [["cotrang", 9], ["chuonkim", 9], ["domdom", 9]] } },
+      { id: "co_bo", kind: "trainer", badge: "nuoc", x: 12, y: 13, dir: "up", sight: 4, look: P("#d8884a", "#4a2a10", "straw"), trainer: { name: "Cậu Bơ", reward: 30, intro: "Tớ giữ Thử Thách Suối ở khúc này. Cậu đấu với tớ nhé?", win: "Cá của tớ còn phải luyện thêm. Huy hiệu Nước cậu giữ đi.", party: [["chepcon", 8], ["echmua", 9]] } },
       { id: "item_p2", kind: "item", x: 2, y: 3, item: "potion2", count: 1, look: null, lines: [] },
       { id: "item_cure", kind: "item", x: 21, y: 15, item: "cure", count: 2, look: null, lines: [] },
     ] },
@@ -143,7 +144,7 @@ export const MAPS = {
     npcs: [
       { id: "tro_lam", kind: "trainer", x: 6, y: 9, dir: "down", sight: 4, look: P("#3a6aa8", "#1a1a1a", null), trainer: { name: "Sư Trò Lam", reward: 40, intro: "Đền Mây chỉ mở cho ai có đủ bản lĩnh. Mời cậu!", win: "Xin mời đi tiếp.", party: [["thachsung", 11], ["doihang", 11]] } },
       { id: "tro_hac", kind: "trainer", x: 7, y: 6, dir: "down", sight: 3, look: P("#2a2a3a", "#1a1a1a", null), trainer: { name: "Sư Trò Hạc", reward: 44, intro: "Thầy Cả đang chờ ở bàn thờ. Nhưng trước hết hãy qua tôi!", win: "Thầy sẽ hài lòng.", party: [["chuotvang", 12], ["echsam", 12]] } },
-      { id: "thay_van", kind: "boss", x: 7, y: 3, dir: "down", sight: 4, look: P("#e8d890", "#e8e8e8", "nonla", "#e0b080"), trainer: { name: "Thầy Cả Vân", reward: 120, intro: "Ta giữ Đền Mây từ lúc gió còn chưa có tên. Hãy cho ta thấy tình bạn giữa con và linh thú!", win: "Tuyệt vời. Con xứng đáng với huy hiệu Mây.", party: [["trauda", 13], ["denma", 13], ["comay", 14], ["thachvuong", 16]] } },
+      { id: "thay_van", kind: "boss", badge: "may", x: 7, y: 3, dir: "down", sight: 4, look: P("#e8d890", "#e8e8e8", "nonla", "#e0b080"), trainer: { name: "Thầy Cả Vân", reward: 120, intro: "Ta giữ Đền Mây từ lúc gió còn chưa có tên. Hãy cho ta thấy tình bạn giữa con và linh thú!", win: "Tuyệt vời. Con xứng đáng với huy hiệu Mây.", party: [["trauda", 13], ["denma", 13], ["comay", 14], ["thachvuong", 16]] } },
       { id: "vanlong", kind: "legend", x: 7, y: 1, dir: "down", look: null, lines: [] },
     ] },
     (g) => {

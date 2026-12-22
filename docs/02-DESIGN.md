@@ -16,5 +16,11 @@ An async/await flow drives menus and dialogs: `await say(...)`, `await choose([.
 ## Battle presentation
 The engine returns events (`msg`, `anim`, `hp`, `faint`, `status`, `stage`, `send`, `exp`, `level`, `learn`, `jar`, `end`). The UI tweens HP and EXP bars, lunges the attacker, fires type-coloured projectiles, blinks the target, sinks fainting creatures and plays the jar-throw/shake sequence.
 
+## Badges, the box and the hall
+- A badge is data (`core/badges.js`): element, giver, trial name, flavour. The shape is drawn by code in the element's colour, with unearned ones left as a dark outline — the same promise the Sổ Linh silhouettes make.
+- Earning one plays a short ceremony: the badge rises, settles, and the case count ticks up. The temple boss runs through the same path as the three trials, so there is one award scene, not two.
+- The box screen is two columns and one cursor: pick up on one side, put down on the other. Party↔party and box↔box moves reorder; party↔box moves deposit, withdraw or trade one for one.
+- The hall of fame draws a stored entry rather than the live party, so a later evolution or box swap cannot rewrite the team that won. The finale and the menu use the same drawing function.
+
 ## World
-Maps are assembled from rectangles in `world.js`, so there are no miscounted rows; tests verify every warp, landing tile and NPC is reachable.
+Maps are assembled from rectangles in `world.js`, so there are no miscounted rows; tests verify every warp, landing tile and NPC is reachable. The temple door carries `reqTrials: 3`, checked by `gateReason` alongside the flag gates.

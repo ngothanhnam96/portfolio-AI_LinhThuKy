@@ -2,7 +2,7 @@ import { R, W, H, bindKeyboard, pushKey, feedWaiters, flushInput, press, say, ch
 import * as audio from "./ui/audio.js";
 import { drawWorld, updateWorld, OW } from "./ui/overworld.js";
 import { drawBattle, runBattle, V } from "./ui/battleui.js";
-import { SCREEN, pickParty, bagMenu, dexMenu, shopMenu } from "./ui/menus.js";
+import { SCREEN, pickParty, bagMenu, dexMenu, shopMenu, boxMenu, badgeMenu, hallMenu, drawBadge, drawHallEntry } from "./ui/menus.js";
 import { creatureCanvas } from "./ui/creatures.js";
 import * as G from "./core/game.js";
 import { makeRng } from "./core/rng.js";
@@ -10,6 +10,7 @@ import { createMonster, canEvolve, evolve, nameOf, isAlive } from "./core/monste
 import { SPECIES } from "./core/species.js";
 import { ITEMS } from "./core/items.js";
 import { MAPS } from "./core/world.js";
+import { BADGES, BADGE_IDS, badgeCount } from "./core/badges.js";
 import { drawTitle } from "./ui/title.js";
 
 const SAVE_KEY = "linhthuky.save.v1";
@@ -194,9 +195,10 @@ async function afterBattle(b, result, npc) {
     await say(`${npc.trainer.name}: "${npc.trainer.win}"`);
     sfx("pickup");
     await say(`Bạn nhận được ${out.money} đồng.`);
+    if (out.badge) await badgeScene(out.badge, npc.trainer.name);
   }
   for (const i of out.evolutions) await evolveScene(g.party[i]);
-  if (npc && npc.kind === "boss" && result === "win") await championFlow();
+  if (npc && npc.kind === "boss" && result === "win") await championFlow(out.hall);
   store.write(g);
 }
 
@@ -248,25 +250,45 @@ async function trainerFlow(npc) {
   await afterBattle(b, result, npc);
 }
 
-async function championFlow() {
+// A badge earned is a moment, not a line of text: the shape rises and settles into the case.
+async function badgeScene(id, giver) {
+  const g = R.g, b = BADGES[id];
+  await say(`${giver}: "${b.line}"`);
+  let rise = 0, spin = 0;
+  SCREEN.fn = (cx) => {
+    const gr = cx.createRadialGradient(W / 2, 150, 10, W / 2, 150, 280); gr.addColorStop(0, "#3a2a6a"); gr.addColorStop(1, "#0c0818");
+    cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 24; i++) { const a = R.time * 0.8 + i; cx.fillStyle = "#ffffff30"; cx.fillRect(W / 2 + Math.cos(a) * (50 + (i * 17) % 140), 150 + Math.sin(a * 1.3) * (36 + (i * 11) % 90), 3, 3); }
+    cx.save(); cx.translate(0, (1 - rise) * 40); cx.globalAlpha = rise;
+    cx.save(); cx.translate(W / 2, 150); cx.rotate(Math.sin(spin * Math.PI * 2) * 0.12); cx.scale(1 + 0.06 * Math.sin(R.time * 3), 1 + 0.06 * Math.sin(R.time * 3));
+    cx.shadowColor = "#ffe27a"; cx.shadowBlur = 24; drawBadge(cx, id, 0, 0, 56, true); cx.restore();
+    text(cx, b.name, W / 2, 246, { size: 26, align: "center", color: "#ffe27a", shadow: "#00000099" });
+    text(cx, `${badgeCount(g)}/${BADGE_IDS.length} huy hiệu`, W / 2, 272, { size: 14, align: "center", color: "#d8c8ff", shadow: "#00000099" });
+    cx.restore();
+  };
+  sfx("level");
+  await tween(600, (t) => { rise = ease(t); spin = t; });
+  burst(W / 2, 150, "#ffe27a", 20, 150, 0.7, 4);
+  flushInput();
+  for (;;) { const k = await press(); if (k === "a" || k === "b") break; }
+  SCREEN.fn = null;
+  sfx("ok");
+}
+
+async function championFlow(entry) {
   const g = R.g;
   audio.play("temple");
-  await say(["Thầy Cả Vân mỉm cười và trao cho bạn một chiếc huy hiệu hình đám mây.", "\"Con đã chứng minh Người Dẫn Linh không chỉ là người mạnh nhất, mà là người bạn tốt nhất của linh thú.\"", "\"Phía sau bàn thờ, Vân Long đang ngủ. Nếu con muốn, hãy tới gặp nó.\""]);
-  const c = G.dexCounts(g);
-  SCREEN.fn = (cx) => {
-    const gr = cx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#2a1850"); gr.addColorStop(1, "#7a4a8a"); cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 40; i++) { cx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(R.time * 2 + i)})`; cx.fillRect((i * 97) % W, (i * 53 + R.time * 10) % H, 2, 2); }
-    text(cx, "Huy hiệu Mây", W / 2, 70, { size: 34, align: "center", color: "#ffe27a", shadow: "#00000099" });
-    text(cx, "Bạn đã trở thành Người Dẫn Linh của Đền Mây!", W / 2, 104, { size: 16, align: "center", color: "#fff", shadow: "#00000099" });
-    g.party.slice(0, 6).forEach((m, i) => { cx.imageSmoothingEnabled = false; cx.drawImage(creatureCanvas(m.sp), 24 + i * 74, 150 + Math.sin(R.time * 2 + i) * 3, 72, 72); text(cx, `Lv ${m.level}`, 60 + i * 74, 236, { size: 13, align: "center", color: "#ffe27a", shadow: "#00000099" }); });
-    text(cx, `Sổ Linh: ${c.caught}/${c.total} thu phục  ·  ${g.steps} bước chân`, W / 2, 272, { size: 15, align: "center", color: "#d8c8ff", shadow: "#00000099" });
-    text(cx, "Nhấn A để tiếp tục khám phá", W / 2, 302, { size: 13, align: "center", color: "#ffffffaa", shadow: false });
-  };
-  sfx("level"); flushInput();
-  for (;;) { const k = await press(); if (k === "a") break; }
-  SCREEN.fn = null;
+  // The Mây badge ceremony already ran in afterBattle, through the same path as the trials.
+  await say(["\"Con đã chứng minh Người Dẫn Linh không chỉ là người mạnh nhất, mà là người bạn tốt nhất của linh thú.\""]);
+  const e = entry || (g.hall && g.hall[g.hall.length - 1]);
+  if (e) {
+    SCREEN.fn = (cx) => drawHallEntry(cx, e, { title: "Sảnh Danh Vọng", hint: "Nhấn A để tiếp tục khám phá" });
+    sfx("level"); flushInput();
+    for (;;) { const k = await press(); if (k === "a") break; }
+    SCREEN.fn = null;
+  }
   enterMusic();
-  await say("Hãy thử thu phục đủ 24 loài trong Sổ Linh. Bạn có thể đi lại tự do khắp vùng đất.");
+  await say(["Đội hình của bạn đã được ghi vào Sảnh Danh Vọng. Mở menu để xem lại bất cứ lúc nào.", "\"Phía sau bàn thờ, Vân Long đang ngủ. Nếu con muốn, hãy tới gặp nó.\"", "Hãy thử thu phục đủ 24 loài trong Sổ Linh. Bạn có thể đi lại tự do khắp vùng đất."]);
 }
 
 async function interactFlow(r) {
@@ -331,23 +353,32 @@ async function pauseMenu() {
   sfx("ok");
   for (;;) {
     const c = G.dexCounts(g);
+    const hall = g.hall && g.hall.length;
     const items = [
       { label: "Linh thú", disabled: !g.party.length },
+      { label: "Kho linh thú", right: `${g.box.length}` },
+      { label: "Huy hiệu", right: `${badgeCount(g)}/${BADGE_IDS.length}` },
       { label: "Sổ Linh", right: `${c.caught}/${c.total}` },
       { label: "Túi" },
+      ...(hall ? [{ label: "Sảnh Danh Vọng", right: `${g.hall.length}` }] : []),
       { label: "Lưu game" },
       { label: audio.isEnabled() ? "Âm thanh: Bật" : "Âm thanh: Tắt" },
       { label: "Về màn hình chính" },
       { label: "Đóng" },
     ];
-    const i = await choose(items, { x: 316, y: 10, w: 156, rowH: 26, title: `${g.money} đồng`, pad: 10 });
-    if (i < 0 || i === 6) return;
-    if (i === 0) await pickParty(g, { title: "Linh thú" });
-    else if (i === 1) await dexMenu(g);
-    else if (i === 2) await bagMenu(g);
-    else if (i === 3) { const ok = store.write(g); sfx(ok ? "ok" : "bump"); await say(ok ? "Đã lưu game." : "Không lưu được (trình duyệt chặn lưu trữ)."); }
-    else if (i === 4) toggleSound();
-    else if (i === 5) { store.write(g); await fadeTo(1, 300); audio.stopMusic(); R.g = null; titleFlow(); return; }
+    const keys = ["party", "box", "badges", "dex", "bag", ...(hall ? ["hall"] : []), "save", "sound", "title", "close"];
+    const i = await choose(items, { x: 300, y: 10, w: 172, rowH: 25, title: `${g.money} đồng`, pad: 10 });
+    const act = i < 0 ? "close" : keys[i];
+    if (act === "close") return;
+    if (act === "party") await pickParty(g, { title: "Linh thú" });
+    else if (act === "box") { await boxMenu(g); store.write(g); }
+    else if (act === "badges") await badgeMenu(g);
+    else if (act === "dex") await dexMenu(g);
+    else if (act === "bag") await bagMenu(g);
+    else if (act === "hall") await hallMenu(g);
+    else if (act === "save") { const ok = store.write(g); sfx(ok ? "ok" : "bump"); await say(ok ? "Đã lưu game." : "Không lưu được (trình duyệt chặn lưu trữ)."); }
+    else if (act === "sound") toggleSound();
+    else if (act === "title") { store.write(g); await fadeTo(1, 300); audio.stopMusic(); R.g = null; titleFlow(); return; }
   }
 }
 

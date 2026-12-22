@@ -4,7 +4,8 @@ import { MOVES } from "../core/moves.js";
 import { TYPES } from "../core/types.js";
 import { ITEMS, SHOP_STOCK } from "../core/items.js";
 import { nameOf, isAlive, expForLevel } from "../core/monster.js";
-import { useItemOutside, swapParty, buy, dexCounts, PARTY_MAX } from "../core/game.js";
+import { useItemOutside, swapParty, buy, dexCounts, PARTY_MAX, boxDeposit, boxWithdraw, boxSwap, depositReason } from "../core/game.js";
+import { BADGES, BADGE_IDS, badgeCount } from "../core/badges.js";
 import { creatureCanvas } from "./creatures.js";
 import { sfx } from "./audio.js";
 
@@ -180,4 +181,165 @@ export async function shopMenu(g) {
     buy(g, id, 1); sfx("buy");
     await say(`Cảm ơn! ${ITEMS[id].name} đã vào túi.`, { auto: 600 });
   }
+}
+
+// ---------- badges ----------
+// Each badge is a shape drawn by code, in its element's colour. Unearned ones stay as
+// a dark outline, the same promise the Sổ Linh silhouettes make.
+export function drawBadge(ctx, id, cx, cy, r, earned) {
+  const b = BADGES[id], col = earned ? TYPES[b.type].color : "#2a2040";
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = earned ? "#ffe27a" : "#4a3a68";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (b.shape === "hex") {
+    for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i - Math.PI / 2; ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath();
+  } else if (b.shape === "drop") {
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r, -r * 0.1, r * 0.62, r * 0.45);
+    ctx.arc(0, r * 0.35, r * 0.72, 0.26 * Math.PI, 0.74 * Math.PI);
+    ctx.quadraticCurveTo(-r, -r * 0.1, 0, -r);
+  } else if (b.shape === "swirl") {
+    for (let i = 0; i < 5; i++) { const a = (Math.PI * 2 / 5) * i - Math.PI / 2; ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + Math.PI / 5) * r * 0.42, Math.sin(a + Math.PI / 5) * r * 0.42); }
+    ctx.closePath();
+  } else {
+    ctx.arc(-r * 0.45, r * 0.12, r * 0.5, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.arc(-r * 0.05, -r * 0.3, r * 0.58, Math.PI, Math.PI * 1.9);
+    ctx.arc(r * 0.5, r * 0.05, r * 0.45, Math.PI * 1.4, Math.PI * 0.5);
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+  if (earned) { ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.4, r * 0.3, r * 0.17, -0.5, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+
+export async function badgeMenu(g) {
+  let cur = 0;
+  SCREEN.fn = (ctx) => {
+    backdrop(ctx);
+    text(ctx, `Huy hiệu   ${badgeCount(g)}/${BADGE_IDS.length}`, 20, 30, { size: 18, color: "#f3d98a", shadow: "#00000088" });
+    BADGE_IDS.forEach((id, i) => {
+      const x = 44 + i * 108, y = 120, earned = (g.badges || []).includes(id), sel = i === cur;
+      if (sel) { ctx.fillStyle = "#ffffff14"; ctx.fillRect(x - 46, y - 62, 92, 128); }
+      if (earned) { ctx.save(); ctx.shadowColor = TYPES[BADGES[id].type].color; ctx.shadowBlur = 14 + Math.sin(R.time * 3 + i) * 5; }
+      drawBadge(ctx, id, x, y, 34, earned);
+      if (earned) ctx.restore();
+      text(ctx, earned ? BADGES[id].name.replace("Huy hiệu ", "") : "???", x, y + 56, { size: 13, align: "center", color: earned ? "#ffe27a" : "#8a7a9a", shadow: "#00000088" });
+    });
+    const b = BADGES[BADGE_IDS[cur]], earned = (g.badges || []).includes(b.id);
+    panel(ctx, 12, 206, 456, 102);
+    text(ctx, earned ? b.name : b.trial, 28, 234, { size: 18, shadow: false });
+    text(ctx, earned ? `${b.giver} · ${b.where}` : `Chưa đạt · ${b.where}`, 456, 234, { size: 13, align: "right", color: "#6a4a8a", shadow: false });
+    wrapText(ctx, earned ? b.info : `Vượt qua ${b.trial} của ${b.giver} để nhận huy hiệu này.`, 430)
+      .slice(0, 3).forEach((ln, r) => text(ctx, ln, 28, 262 + r * 16, { size: 13, color: "#4a3a5a", shadow: false }));
+  };
+  flushInput();
+  for (;;) {
+    const k = await press();
+    if (k === "b" || k === "menu" || k === "a") break;
+    if (k === "left") { cur = (cur + BADGE_IDS.length - 1) % BADGE_IDS.length; sfx("blip"); }
+    if (k === "right") { cur = (cur + 1) % BADGE_IDS.length; sfx("blip"); }
+  }
+  sfx("back");
+  SCREEN.fn = null;
+}
+
+// ---------- hall of fame ----------
+// Draws a stored entry, not the live party: the team that won, as it was on the day.
+export function drawHallEntry(ctx, e, o = {}) {
+  const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#2a1850"); gr.addColorStop(1, "#7a4a8a");
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(R.time * 2 + i)})`; ctx.fillRect((i * 97) % W, (i * 53 + R.time * 10) % H, 2, 2); }
+  text(ctx, o.title || "Sảnh Danh Vọng", W / 2, 40, { size: 28, align: "center", color: "#ffe27a", shadow: "#00000099" });
+  text(ctx, `Lần thứ ${e.no}  ·  ${e.date}`, W / 2, 64, { size: 14, align: "center", color: "#fff", shadow: "#00000099" });
+  const n = Math.max(1, e.party.length), slotW = Math.min(74, 440 / n), left = W / 2 - (n * slotW) / 2;
+  e.party.forEach((m, i) => {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(creatureCanvas(m.sp), left + i * slotW + (slotW - 72) / 2, 96 + Math.sin(R.time * 2 + i) * 3, 72, 72);
+    text(ctx, SPECIES[m.sp].name, left + i * slotW + slotW / 2, 180, { size: 11, align: "center", color: "#fff", shadow: "#00000099" });
+    text(ctx, `Lv ${m.level}`, left + i * slotW + slotW / 2, 194, { size: 12, align: "center", color: "#ffe27a", shadow: "#00000099" });
+  });
+  (e.badges || []).forEach((id, i) => drawBadge(ctx, id, W / 2 - ((e.badges.length - 1) * 34) / 2 + i * 34, 224, 13, true));
+  text(ctx, `Sổ Linh: ${e.caught} thu phục  ·  ${e.steps} bước chân`, W / 2, 262, { size: 15, align: "center", color: "#d8c8ff", shadow: "#00000099" });
+  if (o.hint) text(ctx, o.hint, W / 2, 294, { size: 13, align: "center", color: "#ffffffaa", shadow: false });
+}
+
+export async function hallMenu(g) {
+  if (!g.hall || !g.hall.length) { await say("Sảnh Danh Vọng vẫn còn trống."); return; }
+  let i = g.hall.length - 1;
+  SCREEN.fn = (ctx) => drawHallEntry(ctx, g.hall[i], { hint: g.hall.length > 1 ? "← → xem lần khác   ·   B: quay lại" : "B: quay lại" });
+  flushInput();
+  for (;;) {
+    const k = await press();
+    if (k === "b" || k === "menu" || k === "a") break;
+    if (k === "left") { i = (i + g.hall.length - 1) % g.hall.length; sfx("blip"); }
+    if (k === "right") { i = (i + 1) % g.hall.length; sfx("blip"); }
+  }
+  sfx("back");
+  SCREEN.fn = null;
+}
+
+// ---------- kho linh thú (the box) ----------
+// Two columns, one cursor. Pick up on one side, put down on the other.
+export async function boxMenu(g) {
+  let side = 0, pi = 0, bi = 0, held = null;   // held: {from:"party"|"box", i}
+  const rowY = (i) => 60 + i * 38;
+  const clamp = () => { pi = Math.min(pi, Math.max(0, g.party.length - 1)); bi = Math.min(bi, Math.max(0, g.box.length - 1)); };
+  const slot = (ctx, x, y, m, sel, lit) => {
+    panel(ctx, x, y, 210, 34, { fill: sel ? "#fff0b8" : m && !isAlive(m) ? "#e0d4d4" : "#fbf3da", edge: lit ? "#3a8a3a" : sel ? "#e0483c" : "#c9a24a" });
+    if (!m) { text(ctx, "— trống —", x + 105, y + 22, { size: 13, align: "center", color: "#a09ab0", shadow: false }); return; }
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(creatureCanvas(m.sp), x + 2, y - 3, 38, 38);
+    text(ctx, nameOf(m), x + 44, y + 16, { size: 14, shadow: false });
+    text(ctx, `Lv ${m.level}`, x + 44, y + 29, { size: 11, color: "#6a4a8a", shadow: false });
+    const p = m.hp / m.maxhp;
+    bar(ctx, x + 120, y + 14, 70, 7, p, hpColor(p));
+    if (!isAlive(m)) text(ctx, "Kiệt sức", x + 155, y + 29, { size: 10, align: "center", color: "#c8402e", shadow: false });
+  };
+  SCREEN.fn = (ctx) => {
+    backdrop(ctx);
+    text(ctx, "Kho Linh Thú", 20, 30, { size: 18, color: "#f3d98a", shadow: "#00000088" });
+    text(ctx, `Đội ${g.party.length}/${PARTY_MAX}   ·   Kho ${g.box.length}`, 460, 30, { size: 13, align: "right", color: "#d8c8ff", shadow: "#00000088" });
+    text(ctx, "ĐỘI HÌNH", 18, 50, { size: 12, color: "#9ad89a", shadow: "#00000088" });
+    text(ctx, "TRONG KHO", 252, 50, { size: 12, color: "#9ad89a", shadow: "#00000088" });
+    for (let i = 0; i < PARTY_MAX; i++) slot(ctx, 12, rowY(i), g.party[i], side === 0 && i === pi, held && held.from === "party" && held.i === i);
+    const top = Math.max(0, Math.min(bi - 2, g.box.length - PARTY_MAX));
+    for (let r = 0; r < PARTY_MAX; r++) { const i = top + r; slot(ctx, 246, rowY(r), g.box[i], side === 1 && i === bi, held && held.from === "box" && held.i === i); }
+    if (g.box.length > PARTY_MAX) text(ctx, `${bi + 1}/${g.box.length}`, 460, 52, { size: 11, align: "right", color: "#ffffff99", shadow: false });
+    const hint = held ? "A: đặt vào đây   ·   B: thôi cầm" : "A: cầm lên   ·   ← →: đổi cột   ·   B: quay lại";
+    text(ctx, hint, W / 2, H - 8, { size: 12, align: "center", color: "#ffffff99", shadow: false });
+  };
+  flushInput();
+  for (;;) {
+    clamp();
+    const k = await press();
+    if (k === "b" || k === "menu") { if (held) { held = null; sfx("back"); continue; } sfx("back"); break; }
+    if (k === "left") { side = 0; sfx("blip"); }
+    else if (k === "right") { side = 1; sfx("blip"); }
+    else if (k === "up") { if (side === 0) pi = (pi + PARTY_MAX - 1) % PARTY_MAX; else if (g.box.length) bi = (bi + g.box.length - 1) % g.box.length; sfx("blip"); }
+    else if (k === "down") { if (side === 0) pi = (pi + 1) % PARTY_MAX; else if (g.box.length) bi = (bi + 1) % g.box.length; sfx("blip"); }
+    else if (k === "a") {
+      const here = side === 0 ? { from: "party", i: pi, m: g.party[pi] } : { from: "box", i: bi, m: g.box[bi] };
+      if (!held) {
+        if (!here.m) { sfx("bump"); continue; }
+        held = { from: here.from, i: here.i }; sfx("ok"); continue;
+      }
+      let ok = false;
+      if (held.from === "party" && here.from === "box") ok = here.m ? boxSwap(g, held.i, here.i) : boxDeposit(g, held.i);
+      else if (held.from === "box" && here.from === "party") ok = here.m ? boxSwap(g, here.i, held.i) : boxWithdraw(g, held.i);
+      else if (held.from === "party" && here.from === "party") { if (held.i !== here.i) { swapParty(g, held.i, here.i); ok = true; } }
+      else if (held.from === "box" && here.from === "box") { if (held.i !== here.i) { const t = g.box[held.i]; g.box[held.i] = g.box[here.i]; g.box[here.i] = t; ok = true; } }
+      if (ok) { held = null; sfx("ok"); continue; }
+      sfx("bump");
+      const why = held.from === "party" ? depositReason(g, held.i) : null;
+      await say(why === "last" ? "Đây là linh thú duy nhất của bạn. Không thể gửi đi."
+        : why === "faint" ? "Những bạn còn lại đều đã kiệt sức. Giữ lại bạn này đã."
+        : "Không đổi được chỗ này.");
+      held = null;
+    }
+  }
+  SCREEN.fn = null;
 }

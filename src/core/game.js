@@ -3,24 +3,25 @@ import { createMonster, healFully, isAlive, canEvolve } from "./monster.js";
 import { createBattle } from "./battle.js";
 import { ITEMS } from "./items.js";
 import { SPECIES } from "./species.js";
+import { TRIAL_BADGES, hasBadge, missingTrials } from "./badges.js";
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const PARTY_MAX = 6;
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const ENCOUNTER_RATE = 0.14;
 
 export const SIGNS = {
   "lang:9,10": "LÀNG SƯƠNG — nơi mây ngủ dậy muộn. Phía nam: Đường Lúa.",
   "duong1:8,8": "ĐƯỜNG LÚA — cỏ cao có linh thú hoang dã. Chợ Nổi cách 2 dặm về phía nam.",
   "cho:10,6": "CHỢ NỔI — Trạm Linh bên trái, Tạp hóa bên phải. Rừng Trúc ở phía đông.",
-  "rung:22,8": "RỪNG TRÚC — Đền Mây phía bắc. Chỉ người có linh thú mạnh mới nên đi tiếp.",
+  "rung:22,8": "RỪNG TRÚC — Đền Mây phía bắc. Ba Thử Thách nằm trên đường: Ruộng, Gió và Suối. Qua cả ba, cửa Đền mới mở.",
 };
 
 export function newGame() {
   return {
     v: SAVE_VERSION, map: "nha", x: 3, y: 4, dir: "up", party: [], box: [],
     bag: { jar: 5, potion: 3 }, money: 300, flags: {}, defeated: {}, picked: {},
-    seen: [], caught: [], steps: 0, heal: { map: "lang", x: 5, y: 5 },
+    seen: [], caught: [], badges: [], hall: [], steps: 0, heal: { map: "lang", x: 5, y: 5 },
   };
 }
 
@@ -60,6 +61,17 @@ export function rollWild(g, rng) {
   return mon;
 }
 
+// Why a warp will not let you through, or null. Flags gate the village; badges gate the temple.
+export function gateReason(g, w) {
+  if (w.req && !g.flags[w.req]) return w.msg;
+  if (w.reqTrials) {
+    const left = missingTrials(g);
+    if (TRIAL_BADGES.length - left.length < w.reqTrials)
+      return `${w.msg} Bạn còn thiếu: ${left.map((b) => b.name).join(", ")}.`;
+  }
+  return null;
+}
+
 // One step in a direction. Returns {moved, turned, event}. Events: warp | gate | trainer | wild.
 export function tryMove(g, dir, rng) {
   const prevDir = g.dir;
@@ -73,7 +85,8 @@ export function tryMove(g, dir, rng) {
   g.x = nx; g.y = ny; g.steps += 1;
   const w = warpAt(m, nx, ny);
   if (w) {
-    if (w.req && !g.flags[w.req]) { g.x = from.x; g.y = from.y; return { moved: false, turned: false, event: { k: "gate", msg: w.msg } }; }
+    const blocked = gateReason(g, w);
+    if (blocked) { g.x = from.x; g.y = from.y; return { moved: false, turned: false, event: { k: "gate", msg: blocked } }; }
     return { moved: true, event: { k: "warp", warp: w } };
   }
   for (const n of visibleNpcs(g)) if (n.trainer && sees(g, n)) return { moved: true, event: { k: "trainer", npc: n } };
@@ -163,15 +176,67 @@ export function catchMon(g, mon) {
   return "box";
 }
 
-// Applies the outcome of a battle to the save. Returns {whiteout, money, evolutions}.
-export function finishBattle(g, b, npc = null) {
-  const out = { whiteout: false, money: 0, evolutions: [] };
+// ---------- kho linh thú (the box) ----------
+// Why you cannot send this one away: "last" = it is your only linh thú,
+// "faint" = everyone left behind is out cold, so you could not take a step.
+export function depositReason(g, i) {
+  if (!g.party[i]) return "none";
+  if (g.party.length <= 1) return "last";
+  if (!g.party.some((m, k) => k !== i && isAlive(m))) return "faint";
+  return null;
+}
+
+export function boxDeposit(g, i) {
+  if (depositReason(g, i)) return false;
+  g.box.push(g.party.splice(i, 1)[0]);
+  return true;
+}
+
+export function boxWithdraw(g, i) {
+  if (!g.box[i] || g.party.length >= PARTY_MAX) return false;
+  g.party.push(g.box.splice(i, 1)[0]);
+  return true;
+}
+
+// Trade one for one. Allowed even with a full party, as long as someone is left standing.
+export function boxSwap(g, pi, bi) {
+  if (!g.party[pi] || !g.box[bi]) return false;
+  if (!isAlive(g.box[bi]) && !g.party.some((m, k) => k !== pi && isAlive(m))) return false;
+  const tmp = g.party[pi];
+  g.party[pi] = g.box[bi];
+  g.box[bi] = tmp;
+  return true;
+}
+
+// ---------- sảnh danh vọng (the hall of fame) ----------
+// A snapshot, deep-copied on purpose: the team that won is not the team you go on to raise.
+export function recordHallEntry(g, now = Date.now()) {
+  const entry = {
+    no: g.hall.length + 1,
+    date: new Date(now).toISOString().slice(0, 10),
+    steps: g.steps,
+    caught: g.caught.length,
+    badges: [...(g.badges || [])],
+    party: g.party.map((m) => ({ sp: m.sp, level: m.level })),
+  };
+  g.hall.push(entry);
+  return entry;
+}
+
+// Applies the outcome of a battle to the save. Returns {whiteout, money, evolutions, badge, hall}.
+export function finishBattle(g, b, npc = null, now = Date.now()) {
+  const out = { whiteout: false, money: 0, evolutions: [], badge: null, hall: null };
   if (b.over === "win" && b.trainer && npc) {
     g.defeated[npc.id] = true;
     const avg = Math.round(npc.trainer.party.reduce((s, [, l]) => s + l, 0) / npc.trainer.party.length);
     out.money = npc.trainer.reward * Math.max(1, Math.round(avg / 4));
     g.money += out.money;
-    if (npc.kind === "boss") g.flags.champion = true;
+    if (npc.badge && !hasBadge(g, npc.badge)) { g.badges.push(npc.badge); out.badge = npc.badge; }
+    if (npc.kind === "boss") {
+      const first = !g.flags.champion;
+      g.flags.champion = true;
+      if (first) out.hall = recordHallEntry(g, now);
+    }
   }
   if (b.over === "lose") {
     out.whiteout = true;
@@ -191,7 +256,24 @@ export function serialize(g) { return JSON.stringify(g); }
 export function deserialize(text) {
   try {
     const g = JSON.parse(text);
-    if (!g || g.v !== SAVE_VERSION || !MAPS[g.map] || !Array.isArray(g.party)) return null;
+    if (!g || !MAPS[g.map] || !Array.isArray(g.party)) return null;
+    if (g.v !== SAVE_VERSION && !migrate(g)) return null;
     return g;
   } catch { return null; }
+}
+
+// Older saves predate the box screen, badges and the hall. Fill them in rather than
+// refusing the file: a save from v1 is still a real playthrough.
+function migrate(g) {
+  if (g.v !== 1) return false;
+  if (!Array.isArray(g.box)) g.box = [];
+  if (!Array.isArray(g.badges)) g.badges = [];
+  if (!Array.isArray(g.hall)) g.hall = [];
+  // A v1 champion beat Thầy Cả Vân before the badge existed; give them both.
+  if (g.flags && g.flags.champion) {
+    if (!g.badges.includes("may")) g.badges.push(...TRIAL_BADGES.filter((b) => !g.badges.includes(b)), "may");
+    if (!g.hall.length) recordHallEntry(g);
+  }
+  g.v = SAVE_VERSION;
+  return true;
 }
