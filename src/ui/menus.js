@@ -10,7 +10,7 @@ import { creatureCanvas } from "./creatures.js";
 import { sfx } from "./audio.js";
 
 export const SCREEN = { fn: null };           // a full-screen draw function layered over the world
-function typeChip(ctx, id, x, y) { ctx.fillStyle = TYPES[id].color; ctx.fillRect(x, y, 44, 16); text(ctx, TYPES[id].name, x + 22, y + 12, { size: 11, align: "center", color: "#fff", shadow: false }); }
+function typeChip(ctx, id, x, y) { ctx.fillStyle = TYPES[id].color; ctx.fillRect(x, y, 44, 16); text(ctx, TYPES[id].name, x + 22, y + 12, { size: 12, align: "center", color: "#fff", shadow: false }); }
 const statusLabel = (s) => (s === "burn" ? "BỎNG" : s === "para" ? "TÊ" : "");
 
 function backdrop(ctx) {
@@ -36,9 +36,9 @@ export async function pickParty(g, o = {}) {
       const p = m.hp / m.maxhp;
       bar(ctx, 230, y + 14, 150, 8, p, hpColor(p));
       text(ctx, `${m.hp}/${m.maxhp}`, 388, y + 24, { size: 13, shadow: false, color: "#4a3a5a" });
-      if (m.status) { ctx.fillStyle = m.status === "burn" ? "#e0603c" : "#e8c030"; ctx.fillRect(160, y + 8, 40, 16); text(ctx, statusLabel(m.status), 180, y + 20, { size: 11, align: "center", color: "#fff", shadow: false }); }
+      if (m.status) { ctx.fillStyle = m.status === "burn" ? "#e0603c" : "#e8c030"; ctx.fillRect(160, y + 8, 40, 16); text(ctx, statusLabel(m.status), 180, y + 20, { size: 12, align: "center", color: "#fff", shadow: false }); }
       if (!isAlive(m)) text(ctx, "Kiệt sức", 160, y + 20, { size: 12, color: "#c8402e", shadow: false });
-      if (o.battle && o.battle.party[o.battle.a] === m) text(ctx, "Đang chiến", 420, y + 34, { size: 11, align: "center", color: "#3a8a3a", shadow: false });
+      if (o.battle && o.battle.party[o.battle.a] === m) text(ctx, "Đang chiến", 420, y + 34, { size: 12, align: "center", color: "#3a8a3a", shadow: false });
     });
     if (R.menu === null) text(ctx, "A: chọn   B: quay lại", W - 14, H - 10, { size: 12, align: "right", color: "#ffffff99", shadow: false });
   };
@@ -87,7 +87,7 @@ async function summary(g, idx) {
     text(ctx, `Lv ${m.level}`, 112, 248, { size: 14, align: "center", color: "#6a4a8a", shadow: false });
     s.types.forEach((t, k) => typeChip(ctx, t, 112 - s.types.length * 24 + k * 48 + 2, 258));
     const nxt = expForLevel(m.level + 1) - m.exp;
-    text(ctx, `Còn ${Math.max(0, nxt)} EXP để lên cấp`, 112, 292, { size: 11, align: "center", color: "#6a4a8a", shadow: false });
+    text(ctx, `Còn ${Math.max(0, nxt)} EXP để lên cấp`, 112, 292, { size: 12, align: "center", color: "#6a4a8a", shadow: false });
     panel(ctx, 220, 12, 248, 114);
     [["HP", `${m.hp}/${m.maxhp}`], ["Công", m.atk], ["Thủ", m.def], ["Tốc", m.spd]].forEach(([k, v], r) => { text(ctx, k, 238, 40 + r * 24, { size: 15, color: "#6a4a8a", shadow: false }); text(ctx, String(v), 450, 40 + r * 24, { size: 16, align: "right", shadow: false }); });
     panel(ctx, 220, 132, 248, 108);
@@ -268,7 +268,7 @@ export function drawHallEntry(ctx, e, o = {}) {
   e.party.forEach((m, i) => {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(creatureCanvas(m.sp), left + i * slotW + (slotW - 72) / 2, 96 + Math.sin(R.time * 2 + i) * 3, 72, 72);
-    text(ctx, SPECIES[m.sp].name, left + i * slotW + slotW / 2, 180, { size: 11, align: "center", color: "#fff", shadow: "#00000099" });
+    text(ctx, SPECIES[m.sp].name, left + i * slotW + slotW / 2, 180, { size: 12, align: "center", color: "#fff", shadow: "#00000099" });
     text(ctx, `Lv ${m.level}`, left + i * slotW + slotW / 2, 194, { size: 12, align: "center", color: "#ffe27a", shadow: "#00000099" });
   });
   (e.badges || []).forEach((id, i) => drawBadge(ctx, id, W / 2 - ((e.badges.length - 1) * 34) / 2 + i * 34, 224, 13, true));
@@ -302,10 +302,10 @@ export async function boxMenu(g) {
     if (!m) { text(ctx, "— trống —", x + 105, y + 22, { size: 13, align: "center", color: "#a09ab0", shadow: false }); return; }
     ctx.imageSmoothingEnabled = false; ctx.drawImage(creatureCanvas(m.sp), x + 7, y + 1, 32, 32);
     text(ctx, nameOf(m), x + 44, y + 16, { size: 14, shadow: false });
-    text(ctx, `Lv ${m.level}`, x + 44, y + 29, { size: 11, color: "#6a4a8a", shadow: false });
+    text(ctx, `Lv ${m.level}`, x + 44, y + 29, { size: 12, color: "#6a4a8a", shadow: false });
     const p = m.hp / m.maxhp;
     bar(ctx, x + 142, y + 9, 58, 7, p, hpColor(p));
-    if (!isAlive(m)) text(ctx, "Kiệt sức", x + 171, y + 29, { size: 10, align: "center", color: "#c8402e", shadow: false });
+    if (!isAlive(m)) text(ctx, "Kiệt sức", x + 171, y + 29, { size: 12, align: "center", color: "#c8402e", shadow: false });
   };
   SCREEN.fn = (ctx) => {
     backdrop(ctx);
@@ -316,7 +316,7 @@ export async function boxMenu(g) {
     for (let i = 0; i < PARTY_MAX; i++) slot(ctx, 12, rowY(i), g.party[i], side === 0 && i === pi, held && held.from === "party" && held.i === i);
     const top = Math.max(0, Math.min(bi - 2, g.box.length - PARTY_MAX));
     for (let r = 0; r < PARTY_MAX; r++) { const i = top + r; slot(ctx, 246, rowY(r), g.box[i], side === 1 && i === bi, held && held.from === "box" && held.i === i); }
-    if (g.box.length > PARTY_MAX) text(ctx, `${bi + 1}/${g.box.length}`, 460, 52, { size: 11, align: "right", color: "#ffffff99", shadow: false });
+    if (g.box.length > PARTY_MAX) text(ctx, `${bi + 1}/${g.box.length}`, 460, 52, { size: 12, align: "right", color: "#ffffff99", shadow: false });
     const hint = held ? "A: đặt vào đây   ·   B: thôi cầm" : "A: cầm lên   ·   ← →: đổi cột   ·   B: quay lại";
     text(ctx, hint, W / 2, H - 8, { size: 12, align: "center", color: "#ffffff99", shadow: false });
   };

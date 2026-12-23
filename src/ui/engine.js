@@ -174,7 +174,11 @@ export function drawDialog(ctx, d) {
 }
 
 // ---------- particles ----------
+// Honour the system's reduced-motion setting: no shakes, flashes, wipes or particles.
+const still = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+export const calm = () => !!still?.matches;
 export function burst(x, y, color, n = 14, speed = 120, life = 0.5, size = 4) {
+  if (calm()) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, s = speed * (0.4 + Math.random() * 0.8);
     R.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, color, size: size * (0.6 + Math.random() * 0.8), g: 0 });

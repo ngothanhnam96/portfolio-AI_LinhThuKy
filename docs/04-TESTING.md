@@ -13,3 +13,5 @@
 Visual checks are done in headless Chrome by driving real key events and taking screenshots (title, village, lab, battle menus, attack animation, party, Sổ Linh, shop, evolution, temple). The badge case, box and hall of fame screens are captured the same way, from a seeded save (`docs/screens/badges.png`, `box.png`, `hall.png`). `badgeart.test.js` also checks the badge drawing in Node with a stand-in canvas (`tests/support/ctx.js`).
 
 Determinism: every test seeds `makeRng`, so failures reproduce exactly.
+
+Layout is also checked sideways (844×390, 667×375) and on upright phones (390×844, 320×568): every control is on screen and not covered. Reduced motion turns off shakes, flashes, wipes and particles; this has not been checked on screen.

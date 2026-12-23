@@ -1,4 +1,5 @@
 import { R, W, H, panel, text, bar, hpColor, say, choose, press, flushInput, tween, ease, sleep, burst, drawMenu, FONT } from "./engine.js";
+import { calm } from "./engine.js";
 import { createBattle, act, activePlayer, activeFoe } from "../core/battle.js";
 import { SPECIES } from "../core/species.js";
 import { MOVES } from "../core/moves.js";
@@ -55,7 +56,7 @@ function drawMon(ctx, cv, cx, bottom, scale, st) {
   const bob = Math.sin(R.time * 2.2 + (st.phase || 0)) * 1.5;
   ctx.save();
   ctx.globalAlpha = st.alpha ?? 1;
-  const x = cx - w / 2 + (st.dx || 0) + (R.shake ? (Math.random() - 0.5) * 6 : 0), y = bottom - h + (st.dy || 0) + bob + (st.sink || 0) * h;
+  const x = cx - w / 2 + (st.dx || 0) + (R.shake && !calm() ? (Math.random() - 0.5) * 6 : 0), y = bottom - h + (st.dy || 0) + bob + (st.sink || 0) * h;
   if (st.sink) { ctx.beginPath(); ctx.rect(0, 0, W, bottom + 4); ctx.clip(); }
   if (st.blink && Math.floor(R.time * 24) % 2) ctx.globalAlpha = 0.15;
   ctx.imageSmoothingEnabled = false;
@@ -71,9 +72,9 @@ function infoBox(ctx, x, y, w, m, hp, max, status, o = {}) {
   panel(ctx, x, y, w, o.exp !== undefined ? 66 : 54, { fill: "#fff6dc" });
   text(ctx, nameOf(m), x + 14, y + 24, { size: 17, shadow: false });
   text(ctx, `Lv ${o.level ?? m.level}`, x + w - 14, y + 24, { size: 14, align: "right", color: "#6a4a8a", shadow: false });
-  if (status) { const lab = status === "burn" ? "BỎNG" : "TÊ"; ctx.fillStyle = status === "burn" ? "#e0603c" : "#e8c030"; ctx.fillRect(x + 14, y + 31, 34, 14); text(ctx, lab, x + 31, y + 42, { size: 11, align: "center", color: "#fff", shadow: false }); }
+  if (status) { const lab = status === "burn" ? "BỎNG" : "TÊ"; ctx.fillStyle = status === "burn" ? "#e0603c" : "#e8c030"; ctx.fillRect(x + 14, y + 31, 34, 14); text(ctx, lab, x + 31, y + 42, { size: 12, align: "center", color: "#fff", shadow: false }); }
   const p = max ? hp / max : 0, bx = x + (status ? 54 : 14);
-  text(ctx, "HP", bx, y + 42, { size: 11, color: "#c8402e", shadow: false });
+  text(ctx, "HP", bx, y + 42, { size: 12, color: "#c8402e", shadow: false });
   bar(ctx, bx + 20, y + 33, w - (bx - x) - 34, 8, p, hpColor(p));
   if (o.exp !== undefined) {
     text(ctx, `${Math.ceil(hp)}/${max}`, x + w - 14, y + 54, { size: 12, align: "right", color: "#4a3a5a", shadow: false });

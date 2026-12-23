@@ -11,6 +11,7 @@ import { SPECIES } from "./core/species.js";
 import { ITEMS } from "./core/items.js";
 import { MAPS } from "./core/world.js";
 import { BADGES, BADGE_IDS, badgeCount } from "./core/badges.js";
+import { calm } from "./ui/engine.js";
 import { drawTitle } from "./ui/title.js";
 
 const SAVE_KEY = "linhthuky.save.v1";
@@ -74,7 +75,7 @@ function draw() {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#1c1428"; ctx.fillRect(0, 0, W, H);
-  if (R.scene === "title") drawTitle(ctx, R);
+  if (R.scene === "title") drawTitle(ctx, calm() ? { ...R, time: 0 } : R);
   else if (R.scene === "battle") drawBattle(ctx);
   else if (R.g) drawWorld(ctx);
   drawFx(ctx);
@@ -82,12 +83,13 @@ function draw() {
   if (SCREEN.fn) SCREEN.fn(ctx);
   if (R.menu) drawMenu(ctx, R.menu);
   if (R.dialog) drawDialog(ctx, R.dialog);
-  if (R.trans) {
+  if (R.trans && calm()) { ctx.fillStyle = `rgba(28,20,40,${R.trans})`; ctx.fillRect(0, 0, W, H); }
+  else if (R.trans) {
     ctx.fillStyle = "#1c1428";
     const n = 8, hh = H / n;
     for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, R.trans * 1.6 - i * 0.08)); const w = W * k; if (i % 2) ctx.fillRect(W - w, i * hh, w, hh + 1); else ctx.fillRect(0, i * hh, w, hh + 1); }
   }
-  if (R.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.flash})`; ctx.fillRect(0, 0, W, H); }
+  if (R.flash > 0 && !calm()) { ctx.fillStyle = `rgba(255,255,255,${R.flash})`; ctx.fillRect(0, 0, W, H); }
   if (R.fade > 0) { ctx.fillStyle = `rgba(28,20,40,${R.fade})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
