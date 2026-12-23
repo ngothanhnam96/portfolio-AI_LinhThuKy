@@ -31,6 +31,11 @@ Everything is drawn in code. There are **no image files and no audio files**: pi
   </tr>
   <tr>
     <td width="50%"><img src="docs/screens/dex.png" alt="Sổ Linh"><br><b>Sổ Linh</b><br><sub>24 creatures to discover, shown as silhouettes until met.</sub></td>
+    <td width="50%"><img src="docs/screens/badges.png" alt="Huy hiệu badge case"><br><b>Huy hiệu</b><br><sub>Four badges, three from the trials and one from the temple master.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screens/box.png" alt="Kho Linh Thú storage box"><br><b>Kho Linh Thú</b><br><sub>Move creatures between your party and storage.</sub></td>
+    <td width="50%"><img src="docs/screens/hall.png" alt="Sảnh Danh Vọng hall of fame"><br><b>Sảnh Danh Vọng</b><br><sub>The winning team, recorded as it was that day.</sub></td>
   </tr>
 </table>
 
