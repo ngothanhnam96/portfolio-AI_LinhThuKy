@@ -199,12 +199,11 @@ export function drawBadge(ctx, id, cx, cy, r, earned) {
     ctx.closePath();
   } else if (b.shape === "drop") {
     ctx.moveTo(0, -r);
-    ctx.quadraticCurveTo(r, -r * 0.1, r * 0.62, r * 0.45);
-    ctx.arc(0, r * 0.35, r * 0.72, 0.26 * Math.PI, 0.74 * Math.PI);
-    ctx.quadraticCurveTo(-r, -r * 0.1, 0, -r);
+    ctx.bezierCurveTo(r * 0.25, -r * 0.6, r * 0.7, -r * 0.15, r * 0.7, r * 0.3);
+    ctx.arc(0, r * 0.3, r * 0.7, 0, Math.PI);
+    ctx.bezierCurveTo(-r * 0.7, -r * 0.15, -r * 0.25, -r * 0.6, 0, -r);
   } else if (b.shape === "swirl") {
-    for (let i = 0; i < 5; i++) { const a = (Math.PI * 2 / 5) * i - Math.PI / 2; ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + Math.PI / 5) * r * 0.42, Math.sin(a + Math.PI / 5) * r * 0.42); }
-    ctx.closePath();
+    ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
   } else {
     ctx.arc(-r * 0.45, r * 0.12, r * 0.5, Math.PI * 0.5, Math.PI * 1.5);
     ctx.arc(-r * 0.05, -r * 0.3, r * 0.58, Math.PI, Math.PI * 1.9);
@@ -213,6 +212,15 @@ export function drawBadge(ctx, id, cx, cy, r, earned) {
   }
   ctx.fill();
   ctx.stroke();
+  if (b.shape === "swirl") {
+    // The wind is a spiral cut into a round medallion, legible down to hall-of-fame size.
+    ctx.strokeStyle = earned ? "#ffffff" : "#4a3a68";
+    ctx.lineWidth = Math.max(2, r * 0.13);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++) { const t = i / 48, a = t * Math.PI * 3.5, d = r * (0.08 + 0.6 * t); ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * d, Math.sin(a) * d); }
+    ctx.stroke();
+  }
   if (earned) { ctx.globalAlpha = 0.5; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.4, r * 0.3, r * 0.17, -0.5, 0, 7); ctx.fill(); }
   ctx.restore();
 }
@@ -223,7 +231,7 @@ export async function badgeMenu(g) {
     backdrop(ctx);
     text(ctx, `Huy hiệu   ${badgeCount(g)}/${BADGE_IDS.length}`, 20, 30, { size: 18, color: "#f3d98a", shadow: "#00000088" });
     BADGE_IDS.forEach((id, i) => {
-      const x = 44 + i * 108, y = 120, earned = (g.badges || []).includes(id), sel = i === cur;
+      const x = W / 2 + (i - (BADGE_IDS.length - 1) / 2) * 108, y = 120, earned = (g.badges || []).includes(id), sel = i === cur;
       if (sel) { ctx.fillStyle = "#ffffff14"; ctx.fillRect(x - 46, y - 62, 92, 128); }
       if (earned) { ctx.save(); ctx.shadowColor = TYPES[BADGES[id].type].color; ctx.shadowBlur = 14 + Math.sin(R.time * 3 + i) * 5; }
       drawBadge(ctx, id, x, y, 34, earned);
@@ -292,12 +300,12 @@ export async function boxMenu(g) {
   const slot = (ctx, x, y, m, sel, lit) => {
     panel(ctx, x, y, 210, 34, { fill: sel ? "#fff0b8" : m && !isAlive(m) ? "#e0d4d4" : "#fbf3da", edge: lit ? "#3a8a3a" : sel ? "#e0483c" : "#c9a24a" });
     if (!m) { text(ctx, "— trống —", x + 105, y + 22, { size: 13, align: "center", color: "#a09ab0", shadow: false }); return; }
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(creatureCanvas(m.sp), x + 2, y - 3, 38, 38);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(creatureCanvas(m.sp), x + 7, y + 1, 32, 32);
     text(ctx, nameOf(m), x + 44, y + 16, { size: 14, shadow: false });
     text(ctx, `Lv ${m.level}`, x + 44, y + 29, { size: 11, color: "#6a4a8a", shadow: false });
     const p = m.hp / m.maxhp;
-    bar(ctx, x + 120, y + 14, 70, 7, p, hpColor(p));
-    if (!isAlive(m)) text(ctx, "Kiệt sức", x + 155, y + 29, { size: 10, align: "center", color: "#c8402e", shadow: false });
+    bar(ctx, x + 142, y + 9, 58, 7, p, hpColor(p));
+    if (!isAlive(m)) text(ctx, "Kiệt sức", x + 171, y + 29, { size: 10, align: "center", color: "#c8402e", shadow: false });
   };
   SCREEN.fn = (ctx) => {
     backdrop(ctx);
